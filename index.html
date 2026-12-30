@@ -1,0 +1,47 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聖徳自動車学園 入校時説明動画</title>
+<style>body{font-family:sans-serif;margin:0;background:#f4f7fb;color:#123}main{max-width:960px;margin:auto;padding:16px}h1{font-size:22px}label{display:block;margin:12px 0 4px}input,select,button{font-size:18px;padding:10px}button{background:#1464b4;color:#fff;border:0;border-radius:8px;padding:12px 20px}video{width:100%;background:#000}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}.chapter{margin:4px;background:#fff;color:#1464b4;border:1px solid #1464b4}.chapter:disabled{opacity:.4}</style></head>
+<body><main><h1>聖徳自動車学園 入校時説明動画</h1>
+<section id="formSec"><p>名字（カタカナ）と生年月日を入力してください。</p>
+<label>名字（カタカナ）</label><input id="surname" placeholder="例：コンドウ">
+<label>生年月日</label><select id="y"></select>年 <select id="m"></select>月 <select id="d"></select>日
+<div class="row"><button id="startBtn">動画へ進む</button></div><p id="msg"></p></section>
+<section id="videoSec" hidden><video id="v" src="video.mp4" playsinline preload="metadata"></video>
+<div class="row"><button id="playBtn">再生</button><label>速度 <select id="rate"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>倍</label>
+<label>音量 <input id="vol" type="range" min="0" max="1" step="0.05" value="1"></label><span id="time"></span></div>
+<p id="status">最後まで再生すると視聴完了になります。</p><div id="chapters"></div></section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,doc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyDUMMY",authDomain:"shotoku-timetable.firebaseapp.com",projectId:"shotoku-timetable",storageBucket:"shotoku-timetable.firebasestorage.app",messagingSenderId:"9594641929",appId:"1:9594641929:web:fd79545ceab9e6e65de2d8"};
+// apiKeyはconfig.jsで差し替え
+try{const c=await import("./config.js");Object.assign(firebaseConfig,c.firebaseConfig)}catch(e){}
+const db=getFirestore(initializeApp(firebaseConfig));
+const chapters=[["技能教習について",31],["教習実施期間について",95],["検定期限について",124],["仮免許試験受験について",151],["教習料金・別途料金のお支払い、および途中解約について",172],["「一定の病気等」に関するお知らせ・質問票について",220],["オンデマンド学科教習アプリ「N-LINE」について",299],["オンライン学科教習の利用規約について",332],["IC運転免許証の暗証番号について",413],["マイナンバーカードと運転免許証の一体化について",455],["送迎バスのご利用について",486],["まとめ・資料のお渡し",525]];
+const $=id=>document.getElementById(id);
+for(let y=2015;y>=1950;y--)$("y").add(new Option(y,y));
+for(let m=1;m<=12;m++)$("m").add(new Option(m,m));
+for(let d=1;d<=31;d++)$("d").add(new Option(d,d));
+let docId=null,completed=false,maxPos=0,started=false;
+const device=/iPhone/.test(navigator.userAgent)?"iPhone":/iPad/.test(navigator.userAgent)?"iPad":/Android/.test(navigator.userAgent)?"Android":"PC";
+$("startBtn").onclick=async()=>{
+ const name=$("surname").value.trim();
+ if(!/^[ァ-ヶー]+$/.test(name)){$("msg").textContent="名字はカタカナで入力してください。";return}
+ const birth=`${$("y").value}-${String($("m").value).padStart(2,"0")}-${String($("d").value).padStart(2,"0")}`;
+ docId=name+"_"+birth;
+ await setDoc(doc(db,"entranceViewers",docId),{name,birth,device:"-",start:null,end:null,completed:false},{merge:true});
+ $("formSec").hidden=true;$("videoSec").hidden=false;renderChapters();
+};
+function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{v.currentTime=s;v.play()};$("chapters").append(b)})}
+const v=$("v");
+$("playBtn").onclick=()=>v.paused?v.play():v.pause();
+$("rate").onchange=e=>v.playbackRate=+e.target.value;
+$("vol").oninput=e=>v.volume=+e.target.value;
+v.onplay=async()=>{v.playbackRate=+$("rate").value;$("playBtn").textContent="一時停止";
+ if(!started){started=true;await setDoc(doc(db,"entranceViewers",docId),{device,start:serverTimestamp()},{merge:true})}};
+v.onpause=()=>$("playBtn").textContent="再生";
+v.ontimeupdate=()=>{if(!completed&&v.currentTime>maxPos+2)v.currentTime=maxPos;maxPos=Math.max(maxPos,v.currentTime);
+ $("time").textContent=Math.floor(v.currentTime/60)+":"+String(Math.floor(v.currentTime%60)).padStart(2,"0")+" / "+Math.floor(v.duration/60)+":"+String(Math.floor(v.duration%60)).padStart(2,"0")};
+v.onended=async()=>{completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();
+ await setDoc(doc(db,"entranceViewers",docId),{end:serverTimestamp(),completed:true},{merge:true})};
+</script></body></html>
