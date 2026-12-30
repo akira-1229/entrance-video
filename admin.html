@@ -1,19 +1,25 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>入校説明動画 管理画面</title><style>body{font-family:sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px}input,button{font-size:18px;padding:10px}</style></head>
-<body><h1>入校説明動画 管理画面</h1><div id="login"><p>PINを入力してください。</p><input id="pin" type="password" inputmode="numeric"><button id="btn">入る</button><p id="msg"></p></div>
+<title>入校説明動画 管理画面</title><style>body{font-family:sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px}input,button{font-size:18px;padding:10px;display:block;margin:8px 0}</style></head>
+<body><h1>入校説明動画 管理画面</h1><div id="login"><p>職員アカウントでログインしてください。</p>
+<input id="email" type="email" placeholder="メールアドレス"><input id="pass" type="password" placeholder="パスワード">
+<button id="btn">ログイン</button><p id="msg"></p></div>
 <table id="tbl" hidden><thead><tr><th>名前（カタカナ）</th><th>生年月日</th><th>視聴端末</th><th>視聴開始時間</th><th>視聴終了時間</th><th>状態</th></tr></thead><tbody id="rows"></tbody></table>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const c=await import("./config.js");const db=getFirestore(initializeApp(c.firebaseConfig));
+const c=await import("./config.js");const app=initializeApp(c.firebaseConfig);
+const auth=getAuth(app),db=getFirestore(app);
 const fmt=t=>t?new Date(t.seconds*1000).toLocaleString("ja-JP"):"−";
-document.getElementById("btn").onclick=()=>{
- if(document.getElementById("pin").value!=="3874171"){document.getElementById("msg").textContent="PINが違います。";return}
+document.getElementById("btn").onclick=async()=>{
+ try{await signInWithEmailAndPassword(auth,document.getElementById("email").value,document.getElementById("pass").value)}
+ catch(e){document.getElementById("msg").textContent="ログインできませんでした。";return}
  document.getElementById("login").hidden=true;document.getElementById("tbl").hidden=false;
  onSnapshot(collection(db,"entranceViewers"),snap=>{
   const rows=document.getElementById("rows");rows.innerHTML="";
   snap.docs.map(d=>d.data()).sort((a,b)=>(b.start?.seconds||0)-(a.start?.seconds||0)).forEach(r=>{
    const tr=document.createElement("tr");
    [r.name,r.birth,r.device||"−",fmt(r.start),fmt(r.end),r.completed?"視聴完了":r.start?"視聴中":"未視聴"].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td)});
-   rows.append(tr)})})};
+   rows.append(tr)})},
+  e=>{document.getElementById("msg").textContent="読み取り権限がありません。職員アカウントでログインしてください。"})};
 </script></body></html>
