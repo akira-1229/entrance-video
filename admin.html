@@ -1,7 +1,7 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>入校説明動画 管理画面</title><style>body{font-family:sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px}input,button{font-size:18px;padding:10px;display:block;margin:8px 0}</style></head>
-<body><h1>入校説明動画 管理画面</h1><div id="login"><p>職員アカウントでログインしてください。</p>
-<input id="email" type="email" placeholder="メールアドレス"><input id="pass" type="password" placeholder="パスワード">
+<body><h1>入校説明動画 管理画面</h1><div id="login"><p>パスワードを入力してください。</p>
+<input id="pass" type="password" placeholder="パスワード">
 <button id="btn">ログイン</button><p id="msg"></p></div>
 <table id="tbl" hidden><thead><tr><th>名前（カタカナ）</th><th>生年月日</th><th>視聴端末</th><th>視聴開始時間</th><th>視聴終了時間</th><th>状態</th></tr></thead><tbody id="rows"></tbody></table>
 <script type="module">
@@ -12,7 +12,7 @@ const c=await import("./config.js");const app=initializeApp(c.firebaseConfig);
 const auth=getAuth(app),db=getFirestore(app);
 const fmt=t=>t?new Date(t.seconds*1000).toLocaleString("ja-JP"):"−";
 document.getElementById("btn").onclick=async()=>{
- try{await signInWithEmailAndPassword(auth,document.getElementById("email").value,document.getElementById("pass").value)}
+ try{await signInWithEmailAndPassword(auth,"shotoku.drivers.school@gmail.com",document.getElementById("pass").value)}
  catch(e){document.getElementById("msg").textContent="ログインできませんでした。";return}
  document.getElementById("login").hidden=true;document.getElementById("tbl").hidden=false;
  onSnapshot(collection(db,"entranceViewers"),snap=>{
