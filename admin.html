@@ -3,7 +3,7 @@
 th,td{border:1px solid #b4c6e7;padding:6px 8px;white-space:nowrap}
 th{background:#d9e2f3;color:#1f3864;position:sticky;top:0;text-align:left}
 tbody tr:nth-child(even){background:#eaf0fa}
-tbody tr:hover{background:#fff2cc}
+tbody tr:hover{background:#fff2cc}tbody tr.selected{background:#ffe699!important;outline:2px solid #bf9000}
 #panel select,#panel input{border:1px solid #8ea9db;border-radius:4px;background:#fff}input,button{font-size:18px;padding:10px;display:block;margin:8px 0}</style></head>
 <body><h1>入校説明動画 管理画面</h1><div id="login"><p>パスワードを入力してください。</p>
 <input id="pass" type="password" placeholder="パスワード">
@@ -41,7 +41,7 @@ document.getElementById("btn").onclick=async()=>{
   const val=(r,k)=>k==="status"?status(r):k==="progress"?prog(r):k==="start"||k==="end"?(r[k]?.seconds||0):k==="rate"?(r.rate||0):(r[k]||"");
   list.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return (x<y?-1:x>y?1:0)*sortDir});
   const rows=document.getElementById("rows");rows.innerHTML="";
-  list.forEach(r=>{const tr=document.createElement("tr");
+  list.forEach(r=>{const tr=document.createElement("tr");tr.onclick=()=>{document.querySelectorAll("#rows tr.selected").forEach(x=>{if(x!==tr)x.classList.remove("selected")});tr.classList.toggle("selected")};
    [r.name,r.birth,r.device||"−",fmt(r.start),fmt(r.end),status(r),r.chapter||"−",r.rate?r.rate+"倍":"−"].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td)});
    const td=document.createElement("td");const p=Math.round(prog(r));
    td.innerHTML=`<div style="background:#ddd;border-radius:6px;min-width:90px"><div style="background:#1769c0;height:16px;border-radius:6px;width:${p}%"></div></div>${p}%`;
