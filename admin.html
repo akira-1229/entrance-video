@@ -16,7 +16,7 @@ tbody tr:hover{background:#fff2cc}tbody tr.selected{background:#ffe699!important
 <select id="fDevice" style="font-size:18px;padding:10px"><option value="">端末：全部</option><option>iPhone</option><option>Android</option><option>iPad</option><option>PC</option></select>
 <select id="fDate" style="font-size:18px;padding:10px"><option value="">日付：全部</option><option value="today">今日</option><option value="week">今週</option></select>
 </div></div>
-<table id="tbl" hidden><thead><tr><th data-k="name" style="cursor:pointer">名前（カタカナ） ↕</th><th data-k="birth" style="cursor:pointer">生年月日 ↕</th><th data-k="device" style="cursor:pointer">視聴端末 ↕</th><th data-k="start" style="cursor:pointer">視聴開始時間 ↕</th><th data-k="end" style="cursor:pointer">視聴終了時間 ↕</th><th data-k="status" style="cursor:pointer">状態 ↕</th><th data-k="chapter" style="cursor:pointer">見ている項目 ↕</th><th data-k="rate" style="cursor:pointer">倍速 ↕</th><th data-k="progress" style="cursor:pointer">進み具合 ↕</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="tblWrap" hidden style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table id="tbl"><thead><tr><th data-k="name" style="cursor:pointer">名前（カタカナ） ↕</th><th data-k="birth" style="cursor:pointer">生年月日 ↕</th><th data-k="device" style="cursor:pointer">視聴端末 ↕</th><th data-k="start" style="cursor:pointer">視聴開始時間 ↕</th><th data-k="end" style="cursor:pointer">視聴終了時間 ↕</th><th data-k="status" style="cursor:pointer">状態 ↕</th><th data-k="chapter" style="cursor:pointer">見ている項目 ↕</th><th data-k="rate" style="cursor:pointer">倍速 ↕</th><th data-k="progress" style="cursor:pointer">進み具合 ↕</th></tr></thead><tbody id="rows"></tbody></table></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -27,7 +27,7 @@ const fmt=t=>t?new Date(t.seconds*1000).toLocaleString("ja-JP"):"−";
 document.getElementById("btn").onclick=async()=>{
  try{await signInWithEmailAndPassword(auth,"shotoku.drivers.school@gmail.com",document.getElementById("pass").value)}
  catch(e){document.getElementById("msg").textContent="ログインできませんでした。";return}
- document.getElementById("login").hidden=true;document.getElementById("tbl").hidden=false;document.getElementById("panel").hidden=false;
+ document.getElementById("login").hidden=true;document.getElementById("tblWrap").hidden=false;document.getElementById("panel").hidden=false;
  let all=[],sortK="start",sortDir=-1;
  const status=r=>r.completed?"視聴完了":r.start?"視聴中":"未視聴";
  const prog=r=>r.completed?100:r.chapter?Math.min(100,parseInt(r.chapter)/12*100||0):0;
