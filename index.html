@@ -11,7 +11,7 @@
 <div class="sliderRow"><label>再生速度　<span id="rateLabel">1.0倍</span></label><input id="rate" type="range" min="0.5" max="2" step="0.25" value="1"></div>
 <div class="sliderRow"><label>音量</label><input id="vol" type="range" min="0" max="1" step="0.05" value="1"></div>
 <div class="row"><span id="time"></span></div>
-<p id="status">最後まで再生すると視聴完了になります。</p><div id="chapters"></div></section></main>
+<p id="status">最後まで視聴すると視聴完了となり、後ほど分からなかった項目を見返すことが出来ます。</p><div id="chapters"></div></section></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,doc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
