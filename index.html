@@ -10,7 +10,7 @@
 <button id="playBtn">▶ 再生する</button>
 <div class="sliderRow"><label>再生速度　<span id="rateLabel">1.0倍</span></label><input id="rate" type="range" min="0.5" max="2" step="0.25" value="1"></div>
 <div class="sliderRow"><label>音量</label><input id="vol" type="range" min="0" max="1" step="0.05" value="1"></div>
-<div class="row"><span id="time"></span></div>
+<div class="row"><span id="time"></span></div><p id="nowInfo" style="font-size:19px;font-weight:bold"></p>
 <p id="status">最後まで視聴すると視聴完了となり、後ほど分からなかった項目を見返すことが出来ます。</p><div id="chapters"></div></section></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -54,7 +54,11 @@ v.onplay=async()=>{ensureGain();v.playbackRate=+$("rate").value;$("playBtn").tex
 v.onpause=()=>$("playBtn").textContent="▶ 再生する";
 v.onseeking=()=>{if(!completed&&v.currentTime>maxPos+1)v.currentTime=maxPos};
 v.ontimeupdate=()=>{if(!v.paused)maxPos=Math.max(maxPos,v.currentTime);if(!isFinite(v.duration))return;
- $("time").textContent=Math.floor(v.currentTime/60)+":"+String(Math.floor(v.currentTime%60)).padStart(2,"0")+" / "+Math.floor(v.duration/60)+":"+String(Math.floor(v.duration%60)).padStart(2,"0")};
+ $("time").textContent=Math.floor(v.currentTime/60)+":"+String(Math.floor(v.currentTime%60)).padStart(2,"0")+" / "+Math.floor(v.duration/60)+":"+String(Math.floor(v.duration%60)).padStart(2,"0");
+ let cur="オープニング";chapters.forEach(([t,st],i)=>{if(v.currentTime>=st)cur=(i+1)+". "+t});
+ const rate=+$("rate").value,remain=(v.duration-v.currentTime)/rate;
+ const end=new Date(Date.now()+remain*1000);
+ $("nowInfo").textContent="今見ている項目："+cur+"　／　"+rate.toFixed(2).replace(/0$/,"")+"倍速　／　終了予定 "+end.getHours()+":"+String(end.getMinutes()).padStart(2,"0")};
 v.onended=async()=>{if(!completed&&maxPos<v.duration-5){v.currentTime=maxPos;return}if(completed)return;completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();
  localStorage.setItem("done_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{end:serverTimestamp(),completed:true},{merge:true})};
 </script><script>document.addEventListener("gesturestart",e=>e.preventDefault());document.addEventListener("dblclick",e=>e.preventDefault());</script></body></html>
