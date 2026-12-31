@@ -43,7 +43,7 @@ function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=
 const v=$("v");
 let fsTimer=null;
 v.addEventListener("click",()=>{const b=$("fsBtn");b.hidden=false;clearTimeout(fsTimer);fsTimer=null});
-$("fsBtn").onclick=async()=>{ensureGain();try{if(v.requestFullscreen)await v.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}if(v.paused)v.play()};
+$("fsBtn").onclick=async()=>{ensureGain();try{if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else if(v.requestFullscreen)await v.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}if(v.paused)v.play()};
 $("playBtn").onclick=()=>{ensureGain();v.paused?v.play():v.pause()};
 $("rate").oninput=e=>{v.playbackRate=+e.target.value;$("rateLabel").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"倍"};
 let gainNode=null;
