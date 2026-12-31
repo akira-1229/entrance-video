@@ -28,7 +28,7 @@ $("y").add(new Option("年",""));$("m").add(new Option("月",""));$("d").add(new
 for(let m=1;m<=12;m++)$("m").add(new Option(m,m));
 for(let d=1;d<=31;d++)$("d").add(new Option(d,d));
 let docId=null,completed=false,maxPos=0,started=false,lastReport=0;
-const device=/iPhone/.test(navigator.userAgent)?"iPhone":/iPad/.test(navigator.userAgent)?"iPad":/Android/.test(navigator.userAgent)?"Android":"PC";
+const device=/iPhone/.test(navigator.userAgent)?"iPhone":(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))?"iPad":/Android/.test(navigator.userAgent)?"Android":"PC";
 $("startBtn").onclick=async()=>{
  const name=$("surname").value.trim();
  if(!name){$("msg").textContent="名前を入力してください。";return}
@@ -49,9 +49,9 @@ let fsTimer=null;
 v.addEventListener("click",()=>{const b=$("fsBtn");b.hidden=false;clearTimeout(fsTimer);fsTimer=null});
 $("fsBtn").onclick=async()=>{ensureGain();if(v.readyState<1){v.play().catch(()=>{});await new Promise(r=>v.addEventListener("loadedmetadata",r,{once:true}))}try{if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else if(v.requestFullscreen)await v.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}if(v.paused)v.play()};
 $("playBtn").onclick=()=>{ensureGain();v.paused?v.play():v.pause()};
-$("rate").oninput=e=>{v.playbackRate=+e.target.value;$("rateLabel").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"倍"};
+$("rate").oninput=e=>{v.playbackRate=+e.target.value;$("rateLabel").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"倍";if(v.duration)v.dispatchEvent(new Event("timeupdate"))};
 let gainNode=null,audioCtx=null;
-function ensureGain(){if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();if(gainNode)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();const ctx=audioCtx;const src=ctx.createMediaElementSource(v);gainNode=ctx.createGain();src.connect(gainNode).connect(ctx.destination);gainNode.gain.value=+$("vol").value;if(navigator.audioSession)navigator.audioSession.type="playback";ctx.resume()}catch(e){}}
+function ensureGain(){if(audioCtx&&audioCtx.state!=="running")audioCtx.resume();if(gainNode)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();const ctx=audioCtx;const src=ctx.createMediaElementSource(v);gainNode=ctx.createGain();src.connect(gainNode).connect(ctx.destination);gainNode.gain.value=+$("vol").value;if(navigator.audioSession)navigator.audioSession.type="playback";ctx.resume()}catch(e){}}
 $("vol").oninput=e=>{ensureGain();if(gainNode)gainNode.gain.value=+e.target.value};
 v.onplay=async()=>{ensureGain();v.playbackRate=+$("rate").value;$("playBtn").textContent="⏸ 一時停止";
  if(!started){started=true;if(!localStorage.getItem("start_"+docId)){localStorage.setItem("start_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{device,start:serverTimestamp()},{merge:true})}}};
@@ -63,8 +63,8 @@ v.ontimeupdate=()=>{if(!v.paused)maxPos=Math.max(maxPos,v.currentTime);if(!isFin
  const end=new Date(Date.now()+remain*1000);
  $("endInfo").textContent="終了予定 "+end.getHours()+":"+String(end.getMinutes()).padStart(2,"0");
  let cur="オープニング";chapters.forEach(([t,st],i)=>{if(v.currentTime>=st)cur=(i+1)+". "+t});
- if(docId&&Date.now()-lastReport>15000){lastReport=Date.now();setDoc(doc(db,"entranceViewers",docId),{chapter:cur,rate:rate},{merge:true}).catch(()=>{})}};
+ if(docId&&!v.paused&&Date.now()-lastReport>15000){lastReport=Date.now();setDoc(doc(db,"entranceViewers",docId),{chapter:cur,rate:rate},{merge:true}).catch(()=>{})}};
 setInterval(()=>{if(v.duration&&!v.paused===false)v.dispatchEvent(new Event("timeupdate"))},30000);
-v.onended=async()=>{if(!completed&&maxPos<v.duration-5){v.currentTime=maxPos;return}if(completed)return;completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();$("donePopup").style.display="flex";
+v.onended=async()=>{if(!completed&&maxPos<v.duration-5){v.currentTime=maxPos;return}if(completed)return;completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();if(document.exitFullscreen)document.exitFullscreen().catch(()=>{});if(v.webkitExitFullscreen)v.webkitExitFullscreen();$("donePopup").style.display="flex";
  localStorage.setItem("done_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{end:serverTimestamp(),completed:true},{merge:true})};
 </script><script>document.addEventListener("gesturestart",e=>e.preventDefault());document.addEventListener("dblclick",e=>e.preventDefault());</script></body></html>
