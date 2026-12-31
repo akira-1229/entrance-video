@@ -3,7 +3,15 @@
 <body><h1>入校説明動画 管理画面</h1><div id="login"><p>パスワードを入力してください。</p>
 <input id="pass" type="password" placeholder="パスワード">
 <button id="btn">ログイン</button></div><p id="msg" style="color:#d00;font-weight:bold"></p>
-<table id="tbl" hidden><thead><tr><th>名前（カタカナ）</th><th>生年月日</th><th>視聴端末</th><th>視聴開始時間</th><th>視聴終了時間</th><th>状態</th><th>見ている項目</th><th>倍速</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="panel" hidden>
+<p id="summary" style="font-size:20px;font-weight:bold"></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input id="q" placeholder="名前で検索" style="display:inline-block">
+<select id="fStatus" style="font-size:18px;padding:10px"><option value="">状態：全部</option><option>視聴完了</option><option>視聴中</option><option>未視聴</option></select>
+<select id="fDevice" style="font-size:18px;padding:10px"><option value="">端末：全部</option><option>iPhone</option><option>Android</option><option>iPad</option><option>PC</option></select>
+<select id="fDate" style="font-size:18px;padding:10px"><option value="">日付：全部</option><option value="today">今日</option><option value="week">今週</option></select>
+</div></div>
+<table id="tbl" hidden><thead><tr><th data-k="name" style="cursor:pointer">名前（カタカナ） ↕</th><th data-k="birth" style="cursor:pointer">生年月日 ↕</th><th data-k="device" style="cursor:pointer">視聴端末 ↕</th><th data-k="start" style="cursor:pointer">視聴開始時間 ↕</th><th data-k="end" style="cursor:pointer">視聴終了時間 ↕</th><th data-k="status" style="cursor:pointer">状態 ↕</th><th data-k="chapter" style="cursor:pointer">見ている項目 ↕</th><th data-k="rate" style="cursor:pointer">倍速 ↕</th><th data-k="progress" style="cursor:pointer">進み具合 ↕</th></tr></thead><tbody id="rows"></tbody></table>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -14,12 +22,27 @@ const fmt=t=>t?new Date(t.seconds*1000).toLocaleString("ja-JP"):"−";
 document.getElementById("btn").onclick=async()=>{
  try{await signInWithEmailAndPassword(auth,"shotoku.drivers.school@gmail.com",document.getElementById("pass").value)}
  catch(e){document.getElementById("msg").textContent="ログインできませんでした。";return}
- document.getElementById("login").hidden=true;document.getElementById("tbl").hidden=false;
- onSnapshot(collection(db,"entranceViewers"),snap=>{
+ document.getElementById("login").hidden=true;document.getElementById("tbl").hidden=false;document.getElementById("panel").hidden=false;
+ let all=[],sortK="start",sortDir=-1;
+ const status=r=>r.completed?"視聴完了":r.start?"視聴中":"未視聴";
+ const prog=r=>r.completed?100:r.chapter?Math.min(100,parseInt(r.chapter)/12*100||0):0;
+ function render(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const cnt={t:all.length,done:0,ing:0,not:0,today:0};
+  all.forEach(r=>{cnt[r.completed?"done":r.start?"ing":"not"]++;if(r.start&&r.start.seconds*1000>=today)cnt.today++});
+  document.getElementById("summary").textContent=`全${cnt.t}人（今日${cnt.today}人）　視聴完了 ${cnt.done}人　視聴中 ${cnt.ing}人　未視聴 ${cnt.not}人`;
+  const q=document.getElementById("q").value,fs=document.getElementById("fStatus").value,fd=document.getElementById("fDevice").value,fdt=document.getElementById("fDate").value;
+  let list=all.filter(r=>(!q||(r.name||"").includes(q))&&(!fs||status(r)===fs)&&(!fd||r.device===fd)&&(!fdt||(r.start&&r.start.seconds*1000>=(fdt==="today"?today:today-6*864e5))));
+  const val=(r,k)=>k==="status"?status(r):k==="progress"?prog(r):k==="start"||k==="end"?(r[k]?.seconds||0):k==="rate"?(r.rate||0):(r[k]||"");
+  list.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return (x<y?-1:x>y?1:0)*sortDir});
   const rows=document.getElementById("rows");rows.innerHTML="";
-  snap.docs.map(d=>d.data()).sort((a,b)=>(b.start?.seconds||0)-(a.start?.seconds||0)).forEach(r=>{
-   const tr=document.createElement("tr");
-   [r.name,r.birth,r.device||"−",fmt(r.start),fmt(r.end),r.completed?"視聴完了":r.start?"視聴中":"未視聴",r.chapter||"−",r.rate?r.rate+"倍":"−"].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td)});
-   rows.append(tr)})},
+  list.forEach(r=>{const tr=document.createElement("tr");
+   [r.name,r.birth,r.device||"−",fmt(r.start),fmt(r.end),status(r),r.chapter||"−",r.rate?r.rate+"倍":"−"].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td)});
+   const td=document.createElement("td");const p=Math.round(prog(r));
+   td.innerHTML=`<div style="background:#ddd;border-radius:6px;min-width:90px"><div style="background:#1769c0;height:16px;border-radius:6px;width:${p}%"></div></div>${p}%`;
+   tr.append(td);rows.append(tr)})}
+ ["q","fStatus","fDevice","fDate"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+ document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{if(sortK===th.dataset.k)sortDir*=-1;else{sortK=th.dataset.k;sortDir=1}render()});
+ onSnapshot(collection(db,"entranceViewers"),snap=>{all=snap.docs.map(d=>d.data());render()},
   e=>{document.getElementById("msg").textContent="読み取り権限がありません。職員アカウントでログインしてください。"})};
 </script><script>document.addEventListener("gesturestart",e=>e.preventDefault());document.addEventListener("dblclick",e=>e.preventDefault());</script></body></html>
