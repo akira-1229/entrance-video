@@ -2,7 +2,7 @@
 <link rel="icon" href="favicon-admin.png"><link rel="apple-touch-icon" href="favicon-admin.png"><title>入校説明動画 管理画面</title><style>html,body{touch-action:pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body{font-family:sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px}input,button{font-size:18px;padding:10px;display:block;margin:8px 0}</style></head>
 <body><h1>入校説明動画 管理画面</h1><div id="login"><p>パスワードを入力してください。</p>
 <input id="pass" type="password" placeholder="パスワード">
-<button id="btn">ログイン</button><p id="msg"></p></div>
+<button id="btn">ログイン</button></div><p id="msg" style="color:#d00;font-weight:bold"></p>
 <table id="tbl" hidden><thead><tr><th>名前（カタカナ）</th><th>生年月日</th><th>視聴端末</th><th>視聴開始時間</th><th>視聴終了時間</th><th>状態</th></tr></thead><tbody id="rows"></tbody></table>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
