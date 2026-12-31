@@ -33,8 +33,6 @@ $("startBtn").onclick=async()=>{
  const by=+$("y").value,bm=+$("m").value,bd=+$("d").value;
  const birthDate=new Date(by,bm-1,bd),today=new Date();
  if(birthDate.getFullYear()!==by||birthDate.getMonth()!==bm-1||birthDate.getDate()!==bd||birthDate>today){$("msg").textContent="正しい年齢を入力してください。";return}
- let age=today.getFullYear()-by;if(today<new Date(today.getFullYear(),bm-1,bd))age--;
- if(age<16){$("msg").textContent="正しい年齢を入力してください。";return}
  $("msg").textContent="";
  const birth=`${by}-${String(bm).padStart(2,"0")}-${String(bd).padStart(2,"0")}`;
  docId=name+"_"+birth;
