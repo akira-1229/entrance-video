@@ -1,14 +1,16 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="favicon.png"><title>聖徳自動車学園 入校時説明動画</title>
-<style>body{font-family:sans-serif;margin:0;background:#f4f7fb;color:#123}main{max-width:960px;margin:auto;padding:16px}h1{font-size:22px}label{display:block;margin:12px 0 4px}input,select,button{font-size:18px;padding:10px}button{background:#1464b4;color:#fff;border:0;border-radius:8px;padding:12px 20px}video{width:100%;background:#000}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}.chapter{margin:4px;background:#fff;color:#1464b4;border:1px solid #1464b4}.chapter:disabled{opacity:.4}</style></head>
+<style>body{font-family:sans-serif;margin:0;background:#f4f7fb;color:#123}main{max-width:960px;margin:auto;padding:16px}h1{font-size:22px}label{display:block;margin:12px 0 4px}input,select,button{font-size:18px;padding:10px}button{background:#1464b4;color:#fff;border:0;border-radius:8px;padding:12px 20px}#playBtn{width:100%;font-size:34px;padding:22px;border-radius:14px;margin:14px 0}input[type=range]{width:100%;height:44px}.sliderRow{margin:8px 0}.sliderRow label{font-size:20px;font-weight:bold}video{width:100%;background:#000}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}.chapter{margin:4px;background:#fff;color:#1464b4;border:1px solid #1464b4}.chapter:disabled{opacity:.4}</style></head>
 <body><main><h1>聖徳自動車学園 入校時説明動画</h1>
 <section id="formSec"><p>名字（カタカナ）と生年月日を入力してください。</p>
 <label>名字（カタカナ）</label><input id="surname" placeholder="例：コンドウ">
 <label>生年月日</label><select id="y"></select>年 <select id="m"></select>月 <select id="d"></select>日
 <div class="row"><button id="startBtn">動画へ進む</button></div><p id="msg"></p></section>
 <section id="videoSec" hidden><video id="v" src="video.mp4" playsinline preload="metadata"></video>
-<div class="row"><button id="playBtn">再生</button><label>速度 <select id="rate"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>倍</label>
-<label>音量 <input id="vol" type="range" min="0" max="1" step="0.05" value="1"></label><span id="time"></span></div>
+<button id="playBtn">▶ 再生する</button>
+<div class="sliderRow"><label>再生速度　<span id="rateLabel">1.0倍</span></label><input id="rate" type="range" min="0.5" max="2" step="0.25" value="1"></div>
+<div class="sliderRow"><label>音量</label><input id="vol" type="range" min="0" max="1" step="0.05" value="1"></div>
+<div class="row"><span id="time"></span></div>
 <p id="status">最後まで再生すると視聴完了になります。</p><div id="chapters"></div></section></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -29,19 +31,21 @@ $("startBtn").onclick=async()=>{
  if(!/^[ァ-ヶー]+$/.test(name)){$("msg").textContent="名字はカタカナで入力してください。";return}
  const birth=`${$("y").value}-${String($("m").value).padStart(2,"0")}-${String($("d").value).padStart(2,"0")}`;
  docId=name+"_"+birth;
- await setDoc(doc(db,"entranceViewers",docId),{name,birth,device:"-",start:null,end:null,completed:false},{merge:true});
+ await setDoc(doc(db,"entranceViewers",docId),{name,birth},{merge:true});completed=localStorage.getItem("done_"+docId)==="1";if(completed)$("status").textContent="視聴完了済みです。項目を選んで見直せます。";
  $("formSec").hidden=true;$("videoSec").hidden=false;renderChapters();
 };
 function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{v.currentTime=s;v.play()};$("chapters").append(b)})}
 const v=$("v");
 $("playBtn").onclick=()=>v.paused?v.play():v.pause();
-$("rate").onchange=e=>v.playbackRate=+e.target.value;
-$("vol").oninput=e=>v.volume=+e.target.value;
-v.onplay=async()=>{v.playbackRate=+$("rate").value;$("playBtn").textContent="一時停止";
+$("rate").oninput=e=>{v.playbackRate=+e.target.value;$("rateLabel").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"倍"};
+let gainNode=null;
+function ensureGain(){if(gainNode)return;try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(v);gainNode=ctx.createGain();src.connect(gainNode).connect(ctx.destination);gainNode.gain.value=+$("vol").value;ctx.resume()}catch(e){}}
+$("vol").oninput=e=>{ensureGain();if(gainNode)gainNode.gain.value=+e.target.value;v.volume=+e.target.value};
+v.onplay=async()=>{ensureGain();v.playbackRate=+$("rate").value;$("playBtn").textContent="⏸ 一時停止";
  if(!started){started=true;await setDoc(doc(db,"entranceViewers",docId),{device,start:serverTimestamp()},{merge:true})}};
-v.onpause=()=>$("playBtn").textContent="再生";
+v.onpause=()=>$("playBtn").textContent="▶ 再生する";
 v.ontimeupdate=()=>{if(!completed&&v.currentTime>maxPos+2)v.currentTime=maxPos;maxPos=Math.max(maxPos,v.currentTime);
  $("time").textContent=Math.floor(v.currentTime/60)+":"+String(Math.floor(v.currentTime%60)).padStart(2,"0")+" / "+Math.floor(v.duration/60)+":"+String(Math.floor(v.duration%60)).padStart(2,"0")};
 v.onended=async()=>{completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();
- await setDoc(doc(db,"entranceViewers",docId),{end:serverTimestamp(),completed:true},{merge:true})};
+ localStorage.setItem("done_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{end:serverTimestamp(),completed:true},{merge:true})};
 </script></body></html>
