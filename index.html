@@ -21,7 +21,7 @@ try{const c=await import("./config.js");Object.assign(firebaseConfig,c.firebaseC
 const db=getFirestore(initializeApp(firebaseConfig));
 const chapters=[["技能教習について",31],["教習実施期間について",95],["検定期限について",124],["仮免許試験受験について",151],["教習料金・別途料金のお支払い、および途中解約について",172],["「一定の病気等」に関するお知らせ・質問票について",220],["オンデマンド学科教習アプリ「N-LINE」について",299],["オンライン学科教習の利用規約について",332],["IC運転免許証の暗証番号について",413],["マイナンバーカードと運転免許証の一体化について",455],["送迎バスのご利用について",486],["まとめ・資料のお渡し",525]];
 const $=id=>document.getElementById(id);
-for(let y=2015;y>=1950;y--)$("y").add(new Option(y,y));
+$("y").add(new Option("年",""));$("m").add(new Option("月",""));$("d").add(new Option("日",""));for(let y=2015;y>=1950;y--)$("y").add(new Option(y,y));
 for(let m=1;m<=12;m++)$("m").add(new Option(m,m));
 for(let d=1;d<=31;d++)$("d").add(new Option(d,d));
 let docId=null,completed=false,maxPos=0,started=false;
@@ -30,20 +30,21 @@ $("startBtn").onclick=async()=>{
  const name=$("surname").value.trim();
  if(!name){$("msg").textContent="名前を入力してください。";return}
  if(!/^[ァ-ヶー]+$/.test(name)){$("msg").textContent="名字はカタカナで入力してください。";return}
+ if(!$("y").value||!$("m").value||!$("d").value){$("msg").textContent="生年月日を選択してください。";return}
  const by=+$("y").value,bm=+$("m").value,bd=+$("d").value;
  const birthDate=new Date(by,bm-1,bd),today=new Date();
  if(birthDate.getFullYear()!==by||birthDate.getMonth()!==bm-1||birthDate.getDate()!==bd||birthDate>today){$("msg").textContent="正しい年齢を入力してください。";return}
  $("msg").textContent="";
  const birth=`${by}-${String(bm).padStart(2,"0")}-${String(bd).padStart(2,"0")}`;
  docId=name+"_"+birth;
- await setDoc(doc(db,"entranceViewers",docId),{name,birth},{merge:true});completed=localStorage.getItem("done_"+docId)==="1";if(completed)$("status").textContent="視聴完了済みです。項目を選んで見直せます。";
+ try{await setDoc(doc(db,"entranceViewers",docId),{name,birth},{merge:true})}catch(e){$("msg").textContent="通信エラーです。もう一度お試しください。";return}completed=localStorage.getItem("done_"+docId)==="1";if(completed)$("status").textContent="視聴完了済みです。項目を選んで見直せます。";
  $("formSec").hidden=true;$("videoSec").hidden=false;renderChapters();
 };
-function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{ensureGain();const go=()=>{v.currentTime=s;v.play().catch(()=>{})};if(v.readyState>=1)go();else v.addEventListener("loadedmetadata",go,{once:true})} ;$("chapters").append(b)})}
+function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{ensureGain();const go=()=>{v.currentTime=s;v.play().catch(()=>{})};if(v.readyState>=1)go();else{v.play().catch(()=>{});v.addEventListener("loadedmetadata",go,{once:true})}} ;$("chapters").append(b)})}
 const v=$("v");
 let fsTimer=null;
 v.addEventListener("click",()=>{const b=$("fsBtn");b.hidden=false;clearTimeout(fsTimer);fsTimer=null});
-$("fsBtn").onclick=async()=>{ensureGain();try{if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else if(v.requestFullscreen)await v.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}if(v.paused)v.play()};
+$("fsBtn").onclick=async()=>{ensureGain();if(v.readyState<1){v.play().catch(()=>{});await new Promise(r=>v.addEventListener("loadedmetadata",r,{once:true}))}try{if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else if(v.requestFullscreen)await v.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}if(v.paused)v.play()};
 $("playBtn").onclick=()=>{ensureGain();v.paused?v.play():v.pause()};
 $("rate").oninput=e=>{v.playbackRate=+e.target.value;$("rateLabel").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"倍"};
 let gainNode=null;
@@ -59,6 +60,7 @@ v.ontimeupdate=()=>{if(!v.paused)maxPos=Math.max(maxPos,v.currentTime);if(!isFin
  const rate=+$("rate").value,remain=(v.duration-v.currentTime)/rate;
  const end=new Date(Date.now()+remain*1000);
  $("nowInfo").textContent="今見ている項目："+cur+"　／　"+rate.toFixed(2).replace(/0$/,"")+"倍速　／　終了予定 "+end.getHours()+":"+String(end.getMinutes()).padStart(2,"0")};
+setInterval(()=>{if(v.duration&&!v.paused===false)v.dispatchEvent(new Event("timeupdate"))},30000);
 v.onended=async()=>{if(!completed&&maxPos<v.duration-5){v.currentTime=maxPos;return}if(completed)return;completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();
  localStorage.setItem("done_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{end:serverTimestamp(),completed:true},{merge:true})};
 </script><script>document.addEventListener("gesturestart",e=>e.preventDefault());document.addEventListener("dblclick",e=>e.preventDefault());</script></body></html>
