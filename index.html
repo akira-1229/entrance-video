@@ -50,8 +50,8 @@ v.addEventListener("click",()=>{const b=$("fsBtn");b.hidden=false;clearTimeout(f
 $("fsBtn").onclick=async()=>{ensureGain();if(v.readyState<1){v.play().catch(()=>{});await new Promise(r=>v.addEventListener("loadedmetadata",r,{once:true}))}try{if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else if(v.requestFullscreen)await v.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}if(v.paused)v.play()};
 $("playBtn").onclick=()=>{ensureGain();v.paused?v.play():v.pause()};
 $("rate").oninput=e=>{v.playbackRate=+e.target.value;$("rateLabel").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"倍"};
-let gainNode=null;
-function ensureGain(){if(gainNode)return;try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(v);gainNode=ctx.createGain();src.connect(gainNode).connect(ctx.destination);gainNode.gain.value=+$("vol").value;if(navigator.audioSession)navigator.audioSession.type="playback";ctx.resume()}catch(e){}}
+let gainNode=null,audioCtx=null;
+function ensureGain(){if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();if(gainNode)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();const ctx=audioCtx;const src=ctx.createMediaElementSource(v);gainNode=ctx.createGain();src.connect(gainNode).connect(ctx.destination);gainNode.gain.value=+$("vol").value;if(navigator.audioSession)navigator.audioSession.type="playback";ctx.resume()}catch(e){}}
 $("vol").oninput=e=>{ensureGain();if(gainNode)gainNode.gain.value=+e.target.value};
 v.onplay=async()=>{ensureGain();v.playbackRate=+$("rate").value;$("playBtn").textContent="⏸ 一時停止";
  if(!started){started=true;if(!localStorage.getItem("start_"+docId)){localStorage.setItem("start_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{device,start:serverTimestamp()},{merge:true})}}};
