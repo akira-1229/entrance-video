@@ -1,6 +1,6 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="favicon.png"><title>聖徳自動車学園 入校時説明動画</title>
-<style>html,body{touch-action:pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body{font-family:sans-serif;margin:0;background:#f4f7fb;color:#123}main{max-width:960px;margin:auto;padding:16px}h1{font-size:22px}label{display:block;margin:12px 0 4px}input,select,button{font-size:18px;padding:10px}button{background:#1464b4;color:#fff;border:0;border-radius:8px;padding:12px 20px}#playBtn{width:100%;font-size:34px;padding:22px;border-radius:14px;margin:14px 0}input[type=range]{width:calc(100% - 24px);height:44px;box-sizing:border-box;margin:0 12px}.sliderRow{margin:8px 0}.sliderRow label{font-size:20px;font-weight:bold}video{width:100%;background:#000}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}.chapter{margin:4px;background:#fff;color:#1464b4;border:1px solid #1464b4}.chapter:disabled{opacity:.4}</style></head>
+<style>@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}html,body{touch-action:pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body{font-family:sans-serif;margin:0;background:#f4f7fb;color:#123}main{max-width:960px;margin:auto;padding:16px}h1{font-size:22px}label{display:block;margin:12px 0 4px}input,select,button{font-size:18px;padding:10px}button{background:#1464b4;color:#fff;border:0;border-radius:8px;padding:12px 20px}#playBtn{width:100%;font-size:34px;padding:22px;border-radius:14px;margin:14px 0}input[type=range]{width:calc(100% - 24px);height:44px;box-sizing:border-box;margin:0 12px}.sliderRow{margin:8px 0}.sliderRow label{font-size:20px;font-weight:bold}video{width:100%;background:#000}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}.chapter{margin:4px;background:#fff;color:#1464b4;border:1px solid #1464b4}.chapter:disabled{opacity:.4}</style></head>
 <body><main><h1>聖徳自動車学園 入校時説明動画</h1>
 <section id="formSec"><p>名字（カタカナ）と生年月日を入力してください。</p>
 <label>名字（カタカナ）</label><input id="surname" placeholder="例：コンドウ">
@@ -12,8 +12,8 @@
 <div class="sliderRow"><label>音量</label><input id="vol" type="range" min="0" max="1" step="0.05" value="1"></div>
 <div class="row"><span id="time"></span><span id="endInfo" style="font-weight:bold"></span></div>
 <p id="status">最後まで視聴すると視聴完了となり、後ほど分からなかった項目を見返すことが出来ます。</p><div id="chapters"></div></section><div id="donePopup" style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:99">
-<div style="background:#fff;border-radius:16px;padding:28px 24px;max-width:88%;font-size:20px;line-height:1.7;text-align:center">
-<p>最後までご視聴ありがとうございました。<br>気になった点や項目がございましたら、項目名をタップして再度確認することができます。<br>全て確認が終わりましたら、受付の人に「見終わりました」とお伝えください。</p>
+<div style="background:#fff;border-radius:16px;padding:28px 24px;max-width:88%;font-size:17px;line-height:1.7;text-align:center">
+<p>最後までご視聴ありがとうございました。<br>気になった点や項目がございましたら、項目名をタップして再度確認することができます。<br><span style="display:block;margin-top:14px;font-size:20px;font-weight:bold;color:#d00;animation:blink 2.4s ease-in-out infinite">全て確認が終わりましたら、受付の人に「見終わりました」とお伝えください。</span></p>
 <button id="doneOk" style="font-size:24px;padding:14px 48px">OK</button></div></div></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -43,7 +43,7 @@ $("startBtn").onclick=async()=>{
  try{await setDoc(doc(db,"entranceViewers",docId),{name,birth},{merge:true})}catch(e){$("msg").textContent="通信エラーです。もう一度お試しください。";return}completed=localStorage.getItem("done_"+docId)==="1";if(completed)$("status").textContent="視聴完了済みです。項目を選んで見直せます。";
  $("formSec").hidden=true;$("videoSec").hidden=false;renderChapters();
 };
-function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{ensureGain();const go=()=>{v.currentTime=s;v.play().catch(()=>{})};if(v.readyState>=1)go();else{v.play().catch(()=>{});v.addEventListener("loadedmetadata",go,{once:true})}} ;$("chapters").append(b)})}
+function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{ensureGain();window.scrollTo({top:0,behavior:"smooth"});const go=()=>{v.currentTime=s;v.play().catch(()=>{})};if(v.readyState>=1)go();else{v.play().catch(()=>{});v.addEventListener("loadedmetadata",go,{once:true})}} ;$("chapters").append(b)})}
 const v=$("v");$("doneOk").onclick=()=>$("donePopup").style.display="none";
 let fsTimer=null;
 v.addEventListener("click",()=>{const b=$("fsBtn");b.hidden=false;clearTimeout(fsTimer);fsTimer=null});
