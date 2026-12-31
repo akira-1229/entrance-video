@@ -6,7 +6,7 @@
 <label>名字（カタカナ）</label><input id="surname" placeholder="例：コンドウ">
 <label>生年月日</label><select id="y"></select>年 <select id="m"></select>月 <select id="d"></select>日
 <div class="row"><button id="startBtn">動画へ進む</button></div><p id="msg" style="color:#d00;font-weight:bold;font-size:20px"></p></section>
-<section id="videoSec" hidden><div style="position:relative"><video id="v" poster="poster.jpg?v=3" src="video.mp4" playsinline preload="none"></video><button id="fsBtn" hidden style="position:absolute;right:12px;bottom:12px;font-size:20px;padding:14px 18px;background:rgba(0,0,0,.65)">⛶ 横画面で見る</button></div>
+<section id="videoSec" hidden><div style="position:relative"><video id="v" poster="poster.jpg?v=3" src="video.mp4" playsinline preload="none"></video><button id="fsBtn" style="position:absolute;right:12px;bottom:12px;font-size:20px;padding:14px 18px;background:rgba(0,0,0,.65)">⛶ 横画面で見る</button></div>
 <button id="playBtn">▶ 再生する</button>
 <div class="sliderRow"><label>再生速度　<span id="rateLabel">1.0倍</span></label><input id="rate" type="range" min="0.5" max="2" step="0.25" value="1"></div>
 <div class="sliderRow"><label>音量</label><input id="vol" type="range" min="0" max="1" step="0.05" value="1"></div>
@@ -42,7 +42,7 @@ $("startBtn").onclick=async()=>{
 function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{ensureGain();const go=()=>{v.currentTime=s;v.play().catch(()=>{})};if(v.readyState>=1)go();else v.addEventListener("loadedmetadata",go,{once:true})} ;$("chapters").append(b)})}
 const v=$("v");
 let fsTimer=null;
-v.addEventListener("click",()=>{const b=$("fsBtn");b.hidden=false;clearTimeout(fsTimer);fsTimer=setTimeout(()=>b.hidden=true,3000)});
+v.addEventListener("click",()=>{const b=$("fsBtn");b.hidden=false;clearTimeout(fsTimer);fsTimer=null});
 $("fsBtn").onclick=async()=>{ensureGain();try{if(v.requestFullscreen)await v.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){}if(v.paused)v.play()};
 $("playBtn").onclick=()=>{ensureGain();v.paused?v.play():v.pause()};
 $("rate").oninput=e=>{v.playbackRate=+e.target.value;$("rateLabel").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"倍"};
