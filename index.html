@@ -34,18 +34,19 @@ $("startBtn").onclick=async()=>{
  await setDoc(doc(db,"entranceViewers",docId),{name,birth},{merge:true});completed=localStorage.getItem("done_"+docId)==="1";if(completed)$("status").textContent="視聴完了済みです。項目を選んで見直せます。";
  $("formSec").hidden=true;$("videoSec").hidden=false;renderChapters();
 };
-function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{v.currentTime=s;v.play()};$("chapters").append(b)})}
+function renderChapters(){$("chapters").innerHTML="";chapters.forEach(([t,s],i)=>{const b=document.createElement("button");b.className="chapter";b.textContent=(i+1)+". "+t;b.disabled=!completed;b.onclick=()=>{ensureGain();const go=()=>{v.currentTime=s;v.play().catch(()=>{})};if(v.readyState>=1)go();else v.addEventListener("loadedmetadata",go,{once:true})} ;$("chapters").append(b)})}
 const v=$("v");
-$("playBtn").onclick=()=>v.paused?v.play():v.pause();
+$("playBtn").onclick=()=>{ensureGain();v.paused?v.play():v.pause()};
 $("rate").oninput=e=>{v.playbackRate=+e.target.value;$("rateLabel").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"倍"};
 let gainNode=null;
-function ensureGain(){if(gainNode)return;try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(v);gainNode=ctx.createGain();src.connect(gainNode).connect(ctx.destination);gainNode.gain.value=+$("vol").value;ctx.resume()}catch(e){}}
-$("vol").oninput=e=>{ensureGain();if(gainNode)gainNode.gain.value=+e.target.value;v.volume=+e.target.value};
+function ensureGain(){if(gainNode)return;try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(v);gainNode=ctx.createGain();src.connect(gainNode).connect(ctx.destination);gainNode.gain.value=+$("vol").value;if(navigator.audioSession)navigator.audioSession.type="playback";ctx.resume()}catch(e){}}
+$("vol").oninput=e=>{ensureGain();if(gainNode)gainNode.gain.value=+e.target.value};
 v.onplay=async()=>{ensureGain();v.playbackRate=+$("rate").value;$("playBtn").textContent="⏸ 一時停止";
- if(!started){started=true;await setDoc(doc(db,"entranceViewers",docId),{device,start:serverTimestamp()},{merge:true})}};
+ if(!started){started=true;if(!localStorage.getItem("start_"+docId)){localStorage.setItem("start_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{device,start:serverTimestamp()},{merge:true})}}};
 v.onpause=()=>$("playBtn").textContent="▶ 再生する";
-v.ontimeupdate=()=>{if(!completed&&v.currentTime>maxPos+2)v.currentTime=maxPos;maxPos=Math.max(maxPos,v.currentTime);
+v.onseeking=()=>{if(!completed&&v.currentTime>maxPos+1)v.currentTime=maxPos};
+v.ontimeupdate=()=>{if(!v.paused)maxPos=Math.max(maxPos,v.currentTime);if(!isFinite(v.duration))return;
  $("time").textContent=Math.floor(v.currentTime/60)+":"+String(Math.floor(v.currentTime%60)).padStart(2,"0")+" / "+Math.floor(v.duration/60)+":"+String(Math.floor(v.duration%60)).padStart(2,"0")};
-v.onended=async()=>{completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();
+v.onended=async()=>{if(!completed&&maxPos<v.duration-5){v.currentTime=maxPos;return}if(completed)return;completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();
  localStorage.setItem("done_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{end:serverTimestamp(),completed:true},{merge:true})};
 </script></body></html>
