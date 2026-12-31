@@ -3,7 +3,7 @@
 <body><h1>入校説明動画 管理画面</h1><div id="login"><p>パスワードを入力してください。</p>
 <input id="pass" type="password" placeholder="パスワード">
 <button id="btn">ログイン</button></div><p id="msg" style="color:#d00;font-weight:bold"></p>
-<table id="tbl" hidden><thead><tr><th>名前（カタカナ）</th><th>生年月日</th><th>視聴端末</th><th>視聴開始時間</th><th>視聴終了時間</th><th>状態</th></tr></thead><tbody id="rows"></tbody></table>
+<table id="tbl" hidden><thead><tr><th>名前（カタカナ）</th><th>生年月日</th><th>視聴端末</th><th>視聴開始時間</th><th>視聴終了時間</th><th>状態</th><th>見ている項目</th><th>倍速</th></tr></thead><tbody id="rows"></tbody></table>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -19,7 +19,7 @@ document.getElementById("btn").onclick=async()=>{
   const rows=document.getElementById("rows");rows.innerHTML="";
   snap.docs.map(d=>d.data()).sort((a,b)=>(b.start?.seconds||0)-(a.start?.seconds||0)).forEach(r=>{
    const tr=document.createElement("tr");
-   [r.name,r.birth,r.device||"−",fmt(r.start),fmt(r.end),r.completed?"視聴完了":r.start?"視聴中":"未視聴"].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td)});
+   [r.name,r.birth,r.device||"−",fmt(r.start),fmt(r.end),r.completed?"視聴完了":r.start?"視聴中":"未視聴",r.chapter||"−",r.rate?r.rate+"倍":"−"].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td)});
    rows.append(tr)})},
   e=>{document.getElementById("msg").textContent="読み取り権限がありません。職員アカウントでログインしてください。"})};
 </script><script>document.addEventListener("gesturestart",e=>e.preventDefault());document.addEventListener("dblclick",e=>e.preventDefault());</script></body></html>
