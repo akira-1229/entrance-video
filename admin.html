@@ -16,7 +16,7 @@ tbody tr:hover{background:#fff2cc}tbody tr.selected{background:#ffe699!important
 <select id="fDevice" style="font-size:18px;padding:10px"><option value="">端末：全部</option><option>iPhone</option><option>Android</option><option>iPad</option><option>PC</option></select>
 <select id="fDate" style="font-size:18px;padding:10px"><option value="">日付：全部</option><option value="today">今日</option><option value="week">今週</option></select>
 </div></div>
-<div id="tblWrap" hidden style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table id="tbl"><thead><tr><th data-k="name" style="cursor:pointer">名前（カタカナ） ↕</th><th data-k="birth" style="cursor:pointer">生年月日 ↕</th><th data-k="device" style="cursor:pointer">視聴端末 ↕</th><th data-k="start" style="cursor:pointer">視聴開始時間 ↕</th><th data-k="end" style="cursor:pointer">視聴終了時間 ↕</th><th data-k="status" style="cursor:pointer">状態 ↕</th><th data-k="chapter" style="cursor:pointer">見ている項目 ↕</th><th data-k="rate" style="cursor:pointer">倍速 ↕</th><th data-k="progress" style="cursor:pointer">進み具合 ↕</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="tblWrap" hidden style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table id="tbl"><thead><tr><th data-k="name" style="cursor:pointer">名前（カタカナ） ↕</th><th data-k="birth" style="cursor:pointer">生年月日 ↕</th><th data-k="device" style="cursor:pointer">視聴端末 ↕</th><th data-k="start" style="cursor:pointer">視聴開始時間 ↕</th><th data-k="end" style="cursor:pointer">視聴終了時間 ↕</th><th data-k="status" style="cursor:pointer">状態 ↕</th><th data-k="chapter" style="cursor:pointer">見ている項目 ↕</th><th data-k="rate" style="cursor:pointer">倍速 ↕</th><th data-k="eta" style="cursor:pointer">視聴終了予定 ↕</th><th data-k="progress" style="cursor:pointer">進み具合 ↕</th></tr></thead><tbody id="rows"></tbody></table></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -42,7 +42,7 @@ document.getElementById("btn").onclick=async()=>{
   list.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return (x<y?-1:x>y?1:0)*sortDir});
   const rows=document.getElementById("rows");rows.innerHTML="";
   list.forEach(r=>{const tr=document.createElement("tr");tr.onclick=()=>{document.querySelectorAll("#rows tr.selected").forEach(x=>{if(x!==tr)x.classList.remove("selected")});tr.classList.toggle("selected")};
-   [r.name,r.birth,r.device||"−",fmt(r.start),fmt(r.end),status(r),r.chapter||"−",r.rate?r.rate+"倍":"−"].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td)});
+   [r.name,r.birth,r.device||"−",fmt(r.start),fmt(r.end),status(r),r.chapter||"−",r.rate?r.rate+"倍":"−",r.completed?"−":fmt(r.eta)].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td)});
    const td=document.createElement("td");const p=Math.round(prog(r));
    td.innerHTML=`<div style="background:#ddd;border-radius:6px;min-width:90px"><div style="background:#1769c0;height:16px;border-radius:6px;width:${p}%"></div></div>${p}%`;
    tr.append(td);rows.append(tr)})}
