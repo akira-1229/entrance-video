@@ -28,7 +28,9 @@ $("y").add(new Option("年",""));$("m").add(new Option("月",""));$("d").add(new
 for(let m=1;m<=12;m++)$("m").add(new Option(m,m));
 for(let d=1;d<=31;d++)$("d").add(new Option(d,d));
 let docId=null,completed=false,maxPos=0,started=false,lastReport=0;
-const device=/iPhone/.test(navigator.userAgent)?"iPhone":(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))?"iPad":/Android/.test(navigator.userAgent)?"Android":"PC";
+let device=/iPhone/.test(navigator.userAgent)?"iPhone":(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))?"iPad":/Android/.test(navigator.userAgent)?"Android":"PC";
+ const uaM=navigator.userAgent.match(/Android [^;]+; ([^)]+)\)/);if(uaM)device="Android（"+uaM[1].trim()+"）";
+ if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues)navigator.userAgentData.getHighEntropyValues(["model"]).then(d=>{if(d.model)device+=(device.includes("（")?"":"（"+d.model+"）")}).catch(()=>{});
 $("startBtn").onclick=async()=>{
  const name=$("surname").value.trim();
  if(!name){$("msg").textContent="名前を入力してください。";return}
