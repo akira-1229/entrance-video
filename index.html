@@ -63,7 +63,7 @@ v.ontimeupdate=()=>{if(!v.paused)maxPos=Math.max(maxPos,v.currentTime);if(!isFin
  const end=new Date(Date.now()+remain*1000);
  $("endInfo").textContent="終了予定 "+end.getHours()+":"+String(end.getMinutes()).padStart(2,"0");
  let cur="オープニング";chapters.forEach(([t,st],i)=>{if(v.currentTime>=st)cur=(i+1)+". "+t});
- if(docId&&!v.paused&&Date.now()-lastReport>15000){lastReport=Date.now();setDoc(doc(db,"entranceViewers",docId),{chapter:cur,rate:rate},{merge:true}).catch(()=>{})}};
+ if(docId&&!v.paused&&Date.now()-lastReport>15000){lastReport=Date.now();setDoc(doc(db,"entranceViewers",docId),{chapter:cur,rate:rate,eta:new Date(Date.now()+remain*1000)},{merge:true}).catch(()=>{})}};
 setInterval(()=>{if(v.duration&&!v.paused===false)v.dispatchEvent(new Event("timeupdate"))},30000);
 v.onended=async()=>{if(!completed&&maxPos<v.duration-5){v.currentTime=maxPos;return}if(completed)return;completed=true;$("status").textContent="視聴完了しました。項目を選んで見直せます。";renderChapters();if(document.exitFullscreen)document.exitFullscreen().catch(()=>{});if(v.webkitExitFullscreen)v.webkitExitFullscreen();$("donePopup").style.display="flex";
  localStorage.setItem("done_"+docId,"1");await setDoc(doc(db,"entranceViewers",docId),{end:serverTimestamp(),completed:true},{merge:true})};
