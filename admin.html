@@ -37,7 +37,7 @@ document.getElementById("btn").onclick=async()=>{
   all.forEach(r=>{cnt[r.completed?"done":r.start?"ing":"not"]++;if(r.start&&r.start.seconds*1000>=today)cnt.today++});
   document.getElementById("summary").textContent=`全${cnt.t}人（今日${cnt.today}人）　視聴完了 ${cnt.done}人　視聴中 ${cnt.ing}人　未視聴 ${cnt.not}人`;
   const q=document.getElementById("q").value,fs=document.getElementById("fStatus").value,fd=document.getElementById("fDevice").value,fdt=document.getElementById("fDate").value;
-  let list=all.filter(r=>(!q||(r.name||"").includes(q))&&(!fs||status(r)===fs)&&(!fd||r.device===fd)&&(!fdt||(r.start&&r.start.seconds*1000>=(fdt==="today"?today:today-6*864e5))));
+  let list=all.filter(r=>(!q||(r.name||"").includes(q))&&(!fs||status(r)===fs)&&(!fd||(r.device||"").startsWith(fd))&&(!fdt||(r.start&&r.start.seconds*1000>=(fdt==="today"?today:today-6*864e5))));
   const val=(r,k)=>k==="status"?status(r):k==="progress"?prog(r):k==="start"||k==="end"?(r[k]?.seconds||0):k==="rate"?(r.rate||0):(r[k]||"");
   list.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return (x<y?-1:x>y?1:0)*sortDir});
   const rows=document.getElementById("rows");rows.innerHTML="";
